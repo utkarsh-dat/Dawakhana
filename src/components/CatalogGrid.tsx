@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import MedicineCard from "./MedicineCard";
-import { medicines as staticMedicines, Medicine } from "@/lib/medicines";
+import { Medicine } from "@/lib/medicines";
 import { Filter, ChevronDown, Search, X } from "lucide-react";
 
 const categories = ["All", "Prescriptions", "Healthcare", "Wellness", "Personal Care", "Psychiatric", "Cardiac", "Diabetic"];
@@ -24,67 +24,30 @@ const CatalogGrid = ({ limit, searchQuery }: CatalogGridProps) => {
         const fetchMedicines = async () => {
             setLoading(true);
             try {
-                // Dynamic import to keep component bundle lightweight and avoid server-side dependency issues
-                const { searchMedicines } = await import("@/lib/db/medicines.service");
-                const dbItems = await searchMedicines({
-                    category: activeCategory,
-                    search: localSearch
-                });
+                const params = new URLSearchParams();
+                if (activeCategory !== "All") params.set("category", activeCategory);
+                if (localSearch.trim()) params.set("search", localSearch.trim());
+                const response = await fetch(`/api/v1/medicines?${params.toString()}`);
+                if (!response.ok) throw new Error(`Medicine catalog request failed (${response.status}).`);
+                const result = await response.json() as { data?: Medicine[] };
+                const dbItems = result.data || [];
 
                 if (dbItems && dbItems.length > 0) {
-                    // Map MedicineDoc properties to local Medicine interface if necessary
-                    const mappedItems: Medicine[] = dbItems.map(item => ({
-                        id: item.id,
-                        name: item.name,
-                        category: item.category as any,
-                        price: item.price,
-                        description: item.description,
-                        image: item.image,
-                        inStock: item.inStock,
-                        rating: item.rating,
-                        reviews: item.reviews
-                    }));
-
-                    let finalItems = mappedItems;
+                    let finalItems = dbItems;
                     if (limit) {
                         finalItems = finalItems.slice(0, limit);
                     }
                     setFilteredMedicines(finalItems);
                     setIsFallback(false);
                 } else {
-                    // If DB is empty, run local filtering
-                    runLocalFallback();
+                    setFilteredMedicines([]);
                 }
             } catch (err) {
-                console.error("Supabase fetch failed, falling back to static medicines list:", err);
-                runLocalFallback();
+                console.error("Medicine catalog request failed:", err);
+                setFilteredMedicines([]);
             } finally {
                 setLoading(false);
             }
-        };
-
-        const runLocalFallback = () => {
-            setIsFallback(true);
-            let local = activeCategory === "All"
-                ? staticMedicines
-                : staticMedicines.filter(m => 
-                    m.category === activeCategory || 
-                    m.category.replace(/\s+/g, '') === activeCategory.replace(/\s+/g, '')
-                  );
-
-            const searchTerm = localSearch.toLowerCase().trim();
-            if (searchTerm) {
-                local = local.filter(m =>
-                    m.name.toLowerCase().includes(searchTerm) ||
-                    m.description.toLowerCase().includes(searchTerm) ||
-                    m.category.toLowerCase().includes(searchTerm)
-                );
-            }
-
-            if (limit) {
-                local = local.slice(0, limit);
-            }
-            setFilteredMedicines(local);
         };
 
         fetchMedicines();
@@ -210,7 +173,7 @@ const CatalogGrid = ({ limit, searchQuery }: CatalogGridProps) => {
                 )}
                 {!limit && !loading && (
                     <p className="text-xs sm:text-sm text-muted-foreground mb-4 sm:mb-6">
-                        Showing {filteredMedicines.length} of {isFallback ? staticMedicines.length : filteredMedicines.length} items {isFallback && "(Demo Mode)"}
+                        Showing {filteredMedicines.length} items {isFallback && "(Demo Mode)"}
                     </p>
                 )}
 

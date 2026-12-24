@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { Search, ShieldCheck, Zap, UserCheck, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { medicines, Medicine } from "@/lib/medicines";
 
 const HeroSection = () => {
+    const router = useRouter();
     const [query, setQuery] = useState("");
     const [suggestions, setSuggestions] = useState<Medicine[]>([]);
     const [showSuggestions, setShowSuggestions] = useState(false);
@@ -34,6 +36,19 @@ const HeroSection = () => {
         document.addEventListener("mousedown", handleClickOutside);
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
+
+    const handleSearch = (event: React.FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        const searchTerm = query.trim();
+        if (searchTerm) {
+            router.push(`/catalog?search=${encodeURIComponent(searchTerm)}`);
+        }
+    };
+
+    const openMedicine = (medicine: Medicine) => {
+        router.push(`/medicines/${medicine.id}`);
+        setShowSuggestions(false);
+    };
 
     return (
         <section className="relative overflow-hidden pt-12 sm:pt-16 md:pt-20 pb-12 sm:pb-16 px-4 sm:px-6">
@@ -82,7 +97,7 @@ const HeroSection = () => {
                             className="relative z-20"
                         >
                             {/* Mobile: Stacked layout */}
-                            <div className="sm:hidden space-y-3">
+                            <form onSubmit={handleSearch} className="sm:hidden space-y-3">
                                 <div className="relative">
                                     <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none">
                                         <Search className="text-muted-foreground" size={20} />
@@ -104,13 +119,13 @@ const HeroSection = () => {
                                         </button>
                                     )}
                                 </div>
-                                <button className="w-full h-12 rounded-xl bg-primary text-white font-semibold hover:bg-primary-hover transition-colors premium-shadow">
+                                <button type="submit" className="w-full h-12 rounded-xl bg-primary text-white font-semibold hover:bg-primary-hover transition-colors premium-shadow">
                                     Search
                                 </button>
-                            </div>
+                            </form>
 
                             {/* Desktop: Inline layout */}
-                            <div className="hidden sm:block">
+                            <form onSubmit={handleSearch} className="hidden sm:block">
                                 <div className="absolute inset-y-0 left-5 flex items-center pointer-events-none">
                                     <Search className="text-muted-foreground group-focus-within:text-primary transition-colors" size={24} />
                                 </div>
@@ -130,10 +145,10 @@ const HeroSection = () => {
                                         <X size={18} />
                                     </button>
                                 )}
-                                <button className="absolute right-2 lg:right-3 top-2 lg:top-3 bottom-2 lg:bottom-3 px-4 lg:px-6 rounded-xl bg-primary text-white font-semibold hover:bg-primary-hover transition-colors">
+                                <button type="submit" className="absolute right-2 lg:right-3 top-2 lg:top-3 bottom-2 lg:bottom-3 px-4 lg:px-6 rounded-xl bg-primary text-white font-semibold hover:bg-primary-hover transition-colors">
                                     Search
                                 </button>
-                            </div>
+                            </form>
                         </motion.div>
 
                         {/* Suggestions Dropdown */}
@@ -150,6 +165,8 @@ const HeroSection = () => {
                                             {suggestions.map((item) => (
                                                 <button
                                                     key={item.id}
+                                                    type="button"
+                                                    onClick={() => openMedicine(item)}
                                                     className="w-full px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between hover:bg-slate-50 transition-colors text-left group"
                                                 >
                                                     <div className="flex items-center gap-3 sm:gap-4">

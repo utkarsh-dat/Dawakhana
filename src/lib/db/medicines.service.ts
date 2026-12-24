@@ -1,4 +1,5 @@
 import supabase from "../supabaseClient";
+import { medicines as staticMedicines } from "../medicines";
 
 export interface MedicineDoc {
     id: string;
@@ -53,6 +54,39 @@ function toMedicine(row: MedicineRow): MedicineDoc {
     };
 }
 
+function toStaticMedicine(medicine: (typeof staticMedicines)[number]): MedicineDoc {
+    return {
+        ...medicine,
+        stock: medicine.inStock ? 1 : 0,
+        requiresPrescription: medicine.category === "Prescriptions",
+        expiryDate: null,
+        batchNumber: null,
+        createdAt: "",
+        updatedAt: "",
+    };
+}
+
+function staticSearch(params: {
+    search?: string;
+    category?: string;
+    requiresPrescription?: boolean;
+    inStockOnly?: boolean;
+    pageSize?: number;
+}): MedicineDoc[] {
+    const search = params.search?.toLowerCase().trim();
+    return staticMedicines
+        .filter((medicine) => !params.category || params.category === "All" || medicine.category === params.category)
+        .filter((medicine) => params.inStockOnly !== true || medicine.inStock)
+        .filter((medicine) => params.requiresPrescription === undefined ||
+            (medicine.category === "Prescriptions") === params.requiresPrescription)
+        .filter((medicine) => !search ||
+            medicine.name.toLowerCase().includes(search) ||
+            medicine.category.toLowerCase().includes(search) ||
+            medicine.description.toLowerCase().includes(search))
+        .slice(0, Math.min(params.pageSize || 50, 200))
+        .map(toStaticMedicine);
+}
+
 export async function searchMedicines(params: {
     search?: string;
     category?: string;
@@ -61,42 +95,53 @@ export async function searchMedicines(params: {
     pageSize?: number;
 }): Promise<MedicineDoc[]> {
     const { search, category, requiresPrescription, inStockOnly, pageSize = 50 } = params;
-    let request = supabase
-        .from("medicines")
-        .select("id, name, price, description, stock_quantity, category, image_url, created_at")
-        .limit(Math.min(pageSize, 200));
+    try {
+        let request = supabase
+            .from("medicines")
+            .select("id, name, price, description, stock_quantity, category, image_url, created_at")
+            .limit(Math.min(pageSize, 200));
 
-    if (category && category !== "All") request = request.eq("category", category);
-    if (inStockOnly) request = request.gt("stock_quantity", 0);
+        if (category && category !== "All") request = request.eq("category", category);
+        if (inStockOnly) request = request.gt("stock_quantity", 0);
 
-    const { data, error } = await request;
-    if (error) throw new Error(`Failed to fetch medicines: ${error.message}`);
+        const { data, error } = await request;
+        if (error) throw new Error(`Failed to fetch medicines: ${error.message}`);
 
-    let medicines = (data as MedicineRow[]).map(toMedicine);
-    if (requiresPrescription !== undefined) {
-        medicines = medicines.filter((medicine) => medicine.requiresPrescription === requiresPrescription);
+        let medicines = (data as MedicineRow[]).map(toMedicine);
+        if (requiresPrescription !== undefined) {
+            medicines = medicines.filter((medicine) => medicine.requiresPrescription === requiresPrescription);
+        }
+        if (search) {
+            const normalizedSearch = search.toLowerCase();
+            medicines = medicines.filter((medicine) =>
+                medicine.name.toLowerCase().includes(normalizedSearch) ||
+                medicine.category.toLowerCase().includes(normalizedSearch) ||
+                medicine.description.toLowerCase().includes(normalizedSearch)
+            );
+        }
+
+        return medicines;
+    } catch (error) {
+        console.warn("Supabase medicine catalog unavailable; using the static catalog.", error);
+        return staticSearch({ search, category, requiresPrescription, inStockOnly, pageSize });
     }
-    if (search) {
-        const normalizedSearch = search.toLowerCase();
-        medicines = medicines.filter((medicine) =>
-            medicine.name.toLowerCase().includes(normalizedSearch) ||
-            medicine.category.toLowerCase().includes(normalizedSearch) ||
-            medicine.description.toLowerCase().includes(normalizedSearch)
-        );
-    }
-
-    return medicines;
 }
 
 export async function getMedicineById(id: string): Promise<MedicineDoc | null> {
-    const { data, error } = await supabase
-        .from("medicines")
-        .select("id, name, price, description, stock_quantity, category, image_url, created_at")
-        .eq("id", id)
-        .maybeSingle();
+    try {
+        const { data, error } = await supabase
+            .from("medicines")
+            .select("id, name, price, description, stock_quantity, category, image_url, created_at")
+            .eq("id", id)
+            .maybeSingle();
 
-    if (error) throw new Error(`Failed to fetch medicine: ${error.message}`);
-    return data ? toMedicine(data as MedicineRow) : null;
+        if (error) throw new Error(`Failed to fetch medicine: ${error.message}`);
+        return data ? toMedicine(data as MedicineRow) : null;
+    } catch (error) {
+        console.warn("Supabase medicine lookup unavailable; using the static catalog.", error);
+        const medicine = staticMedicines.find((item) => item.id === id);
+        return medicine ? toStaticMedicine(medicine) : null;
+    }
 }
 
 export async function reserveStock(

@@ -14,7 +14,7 @@ interface HeaderProps {
 
 const Header: React.FC<HeaderProps> = ({ onCartClick }) => {
     const { totalItems } = useCart();
-    const { user, logout, loginWithGoogle, isAdmin } = useAuth();
+    const { user, logout, isAdmin } = useAuth();
     const router = useRouter();
     const [showSearch, setShowSearch] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
@@ -162,7 +162,7 @@ const Header: React.FC<HeaderProps> = ({ onCartClick }) => {
                                 </div>
                             ) : (
                                 <button
-                                    onClick={() => loginWithGoogle().catch((err) => console.log("Google login cancelled or closed", err))}
+                                    onClick={() => router.push("/login")}
                                     className="px-3 sm:px-4 py-2 bg-primary text-white rounded-xl text-sm font-medium hover:bg-primary/90 transition-all shadow-sm hover:shadow-md"
                                 >
                                     Login
@@ -275,7 +275,7 @@ const Header: React.FC<HeaderProps> = ({ onCartClick }) => {
                                 ) : (
                                     <button
                                         onClick={() => {
-                                            loginWithGoogle().catch((err) => console.log("Google login cancelled or closed", err));
+                                            router.push("/login");
                                             setShowMobileMenu(false);
                                         }}
                                         className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-primary text-white rounded-xl font-medium hover:bg-primary/90 transition-colors"

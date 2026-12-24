@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { User } from "@supabase/supabase-js";
-import supabase from "@/lib/supabaseClient";
+import supabase, { supabaseEnabled } from "@/lib/supabaseClient";
 
 const ADMIN_EMAILS = ["vickynishad011@gmail.com", "dawakhana011@gmail.com"];
 const PHARMACIST_EMAILS = ["pharmacist@dawakhana.com"];
@@ -47,6 +47,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
+        if (!supabaseEnabled) {
+            setLoading(false);
+            return;
+        }
+
         const loadProfile = async (currentUser: User | null) => {
             setUser(currentUser);
             if (!currentUser) {

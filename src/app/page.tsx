@@ -43,14 +43,14 @@ export default function Home() {
                   <h4 className="font-bold">Top Rated</h4>
                   <p className="text-xs text-muted-foreground">500k+ Reviews</p>
                 </div>
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 bg-orange-50 rounded-2xl flex items-center justify-center text-orange-600">
-                    <Clock size={28} />
-                  </div>
-                  <div>
-                    <h4 className="font-bold">Fast Service</h4>
-                    <p className="text-xs text-muted-foreground">Express Delivery</p>
-                  </div>
+              </div>
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 bg-orange-50 rounded-2xl flex items-center justify-center text-orange-600">
+                  <Clock size={28} />
+                </div>
+                <div>
+                  <h4 className="font-bold">Fast Service</h4>
+                  <p className="text-xs text-muted-foreground">Express Delivery</p>
                 </div>
               </div>
             </div>
