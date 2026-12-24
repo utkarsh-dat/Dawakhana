@@ -18,6 +18,13 @@ If the Supabase project is temporarily unavailable, set
 `NEXT_PUBLIC_SUPABASE_ENABLED=false` in `.env.local`. The catalog and medicine
 details pages will use the bundled catalog instead of making requests to the
 unavailable project. Leave it unset or set it to `true` when Supabase is ready.
+
+## Supabase sign-in and wishlist setup
+
+In the Supabase Dashboard, open **SQL Editor**, run `supabase/wishlist-auth.sql`,
+then refresh the app. This creates the profile and wishlist tables and adds
+profiles for users who have already signed in.
+
 ## Website monitoring alerts
 
 The `GET /api/health` endpoint can be monitored by UptimeRobot, Better Uptime, or another external uptime service. Configure that service to call `POST /api/monitoring/alert` with the `x-monitoring-secret` header when the site goes down or recovers.
